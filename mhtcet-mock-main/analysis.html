@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MHT CET Analysis</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="analysis-page dark-theme">
+  <div class="analysis-shell">
+    <header class="analysis-header">
+      <div>
+        <div class="header-logo"><span class="logo-mht">MHT</span><span class="logo-cet">CET</span></div>
+        <h1>MHT CET 2024 Analysis</h1>
+        <p class="analysis-subtitle">Deep dive into section performance, accuracy, and local leaderboard.</p>
+      </div>
+      <a href="index.html" class="btn-primary back-dashboard">Back to dashboard</a>
+    </header>
+
+    <section class="analysis-overview">
+      <div class="overview-card">
+        <span class="overview-label">Candidate</span>
+        <strong id="candidate-name">Candidate</strong>
+      </div>
+      <div class="overview-card accent-card">
+        <span class="overview-label">Total Score</span>
+        <strong id="overview-score">0</strong>
+      </div>
+      <div class="overview-card">
+        <span class="overview-label">Best Subject</span>
+        <strong id="overview-best">Mathematics</strong>
+      </div>
+      <div class="overview-card">
+        <span class="overview-label">Rank</span>
+        <strong id="overview-rank">#1</strong>
+      </div>
+      <div class="overview-card">
+        <span class="overview-label">Total Time</span>
+        <strong id="overview-time">00:00</strong>
+      </div>
+    </section>
+
+    <section class="analysis-grid">
+      <article class="section-card">
+        <div class="section-card-header">
+          <div>
+            <h2>Physics</h2>
+            <p id="physics-accuracy">Accuracy: 0%</p>
+          </div>
+          <span id="physics-time" class="time-pill">00:00</span>
+        </div>
+        <div class="section-stats-row">
+          <div class="stat-tile"><span>Score</span><strong id="physics-score">0</strong></div>
+          <div class="stat-tile"><span>Correct</span><strong id="physics-correct">0</strong></div>
+          <div class="stat-tile"><span>Wrong</span><strong id="physics-wrong">0</strong></div>
+        </div>
+        <div class="chart-card"><canvas id="physics-chart"></canvas></div>
+      </article>
+
+      <article class="section-card">
+        <div class="section-card-header">
+          <div>
+            <h2>Chemistry</h2>
+            <p id="chemistry-accuracy">Accuracy: 0%</p>
+          </div>
+          <span id="chemistry-time" class="time-pill">00:00</span>
+        </div>
+        <div class="section-stats-row">
+          <div class="stat-tile"><span>Score</span><strong id="chemistry-score">0</strong></div>
+          <div class="stat-tile"><span>Correct</span><strong id="chemistry-correct">0</strong></div>
+          <div class="stat-tile"><span>Wrong</span><strong id="chemistry-wrong">0</strong></div>
+        </div>
+        <div class="chart-card"><canvas id="chemistry-chart"></canvas></div>
+      </article>
+
+      <article class="section-card">
+        <div class="section-card-header">
+          <div>
+            <h2>Mathematics</h2>
+            <p id="math-accuracy">Accuracy: 0%</p>
+          </div>
+          <span id="math-time" class="time-pill">00:00</span>
+        </div>
+        <div class="section-stats-row">
+          <div class="stat-tile"><span>Score</span><strong id="math-score">0</strong></div>
+          <div class="stat-tile"><span>Correct</span><strong id="math-correct">0</strong></div>
+          <div class="stat-tile"><span>Wrong</span><strong id="math-wrong">0</strong></div>
+        </div>
+        <div class="chart-card"><canvas id="math-chart"></canvas></div>
+      </article>
+    </section>
+
+    <section class="overall-panel">
+      <div class="panel-header">
+        <h2>Overall Performance</h2>
+        <p>Correct vs Wrong vs Skipped</p>
+      </div>
+      <div class="chart-card overall-chart-card"><canvas id="overall-chart"></canvas></div>
+    </section>
+
+    <section class="leaderboard-card">
+      <div class="panel-header">
+        <h2>Local Leaderboard</h2>
+        <p>Sorted by score, then time</p>
+      </div>
+      <div class="leaderboard-list" id="leaderboard-list"></div>
+    </section>
+
+    <div class="analysis-footer">
+      <p>Analysis data is stored locally in your browser.</p>
+    </div>
+  </div>
+
+  <script>
+    const latestKey = 'mhtcetAnalysisLatest';
+    const boardKey = 'mhtcetLeaderboard';
+
+    function formatSectionTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function renderLeaderboard(items, currentId) {
+      const list = document.getElementById('leaderboard-list');
+      list.innerHTML = '';
+      if (!items.length) {
+        list.innerHTML = '<div class="empty-state">No leaderboard entries yet.</div>';
+        return;
+      }
+      items.slice(0, 8).forEach((entry, idx) => {
+        const rank = idx + 1;
+        const card = document.createElement('div');
+        card.className = `leaderboard-row ${entry.id === currentId ? 'current' : ''}`;
+        card.innerHTML = `
+          <span class="leader-rank">#${rank}</span>
+          <div class="leader-name">
+            <strong>${entry.candidateName}</strong>
+            <span>${entry.totalScore} pts · ${formatSectionTime(entry.totalTime)}</span>
+          </div>
+          <span class="leader-score">${entry.totalScore}</span>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    function createBarChart(elementId, label, correct, wrong) {
+      const ctx = document.getElementById(elementId).getContext('2d');
+      return new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Correct', 'Wrong'],
+          datasets: [{
+            label,
+            data: [correct, wrong],
+            backgroundColor: [
+              'rgba(34,197,94,0.9)',
+              'rgba(239,68,68,0.9)'
+            ],
+            borderRadius: 14,
+            barThickness: 32
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1' } },
+            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { color: '#cbd5e1', precision: 0 } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function createOverallChart(correct, wrong, skipped) {
+      const ctx = document.getElementById('overall-chart').getContext('2d');
+      return new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['Correct', 'Wrong', 'Skipped'],
+          datasets: [{
+            label: 'Overall',
+            data: [correct, wrong, skipped],
+            backgroundColor: [
+              'rgba(34,197,94,0.9)',
+              'rgba(239,68,68,0.9)',
+              'rgba(59,130,246,0.85)'
+            ],
+            borderRadius: 14,
+            barThickness: 32
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#cbd5e1' } },
+            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.18)' }, ticks: { color: '#cbd5e1', precision: 0 } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function initAnalysis() {
+      const latestRaw = localStorage.getItem(latestKey);
+      if (!latestRaw) {
+        document.body.innerHTML = '<div class="empty-screen"><h2>No analysis data found</h2><p>Complete the mock test first to view analysis.</p><a href="index.html" class="btn-primary">Back to dashboard</a></div>';
+        return;
+      }
+
+      const data = JSON.parse(latestRaw);
+      const leaderboard = JSON.parse(localStorage.getItem(boardKey) || '[]');
+      const sortedBoard = [...leaderboard].sort((a, b) => {
+        if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+        return a.totalTime - b.totalTime;
+      });
+      const rankIndex = sortedBoard.findIndex(item => item.id === data.id);
+      const rank = rankIndex >= 0 ? rankIndex + 1 : sortedBoard.length;
+
+      document.getElementById('candidate-name').textContent = data.candidateName;
+      document.getElementById('overview-score').textContent = data.totalScore;
+      document.getElementById('overview-best').textContent = data.bestSubject;
+      document.getElementById('overview-rank').textContent = `#${rank}`;
+      document.getElementById('overview-time').textContent = formatSectionTime(data.totalTime);
+
+      document.getElementById('physics-score').textContent = data.sections.physics.score;
+      document.getElementById('physics-correct').textContent = data.sections.physics.correct;
+      document.getElementById('physics-wrong').textContent = data.sections.physics.wrong;
+      document.getElementById('physics-accuracy').textContent = `Accuracy: ${data.sections.physics.accuracy}%`;
+      document.getElementById('physics-time').textContent = formatSectionTime(data.sections.physics.time);
+
+      document.getElementById('chemistry-score').textContent = data.sections.chemistry.score;
+      document.getElementById('chemistry-correct').textContent = data.sections.chemistry.correct;
+      document.getElementById('chemistry-wrong').textContent = data.sections.chemistry.wrong;
+      document.getElementById('chemistry-accuracy').textContent = `Accuracy: ${data.sections.chemistry.accuracy}%`;
+      document.getElementById('chemistry-time').textContent = formatSectionTime(data.sections.chemistry.time);
+
+      document.getElementById('math-score').textContent = data.sections.math.score;
+      document.getElementById('math-correct').textContent = data.sections.math.correct;
+      document.getElementById('math-wrong').textContent = data.sections.math.wrong;
+      document.getElementById('math-accuracy').textContent = `Accuracy: ${data.sections.math.accuracy}%`;
+      document.getElementById('math-time').textContent = formatSectionTime(data.sections.math.time);
+
+      createBarChart('physics-chart', 'Physics', data.sections.physics.correct, data.sections.physics.wrong);
+      createBarChart('chemistry-chart', 'Chemistry', data.sections.chemistry.correct, data.sections.chemistry.wrong);
+      createBarChart('math-chart', 'Mathematics', data.sections.math.correct, data.sections.math.wrong);
+      createOverallChart(data.totalCorrect, data.totalWrong, data.totalSkipped);
+
+      renderLeaderboard(sortedBoard, data.id);
+    }
+
+    initAnalysis();
+  </script>
+</body>
+</html>
