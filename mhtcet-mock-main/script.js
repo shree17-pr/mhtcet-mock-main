@@ -37,6 +37,7 @@ let state = {
   physicsTime:    0,
   chemistryTime:  0,
   mathTime:       0,
+  selectedMock:   'mock1',    // Add selected mock
 
   // per-question state keyed by section then array index
   answers:   { physics: [], chemistry: [], math: [] },
@@ -45,7 +46,7 @@ let state = {
 
 // ── Helpers ─────────────────────────────────────────
 function getQuestions(section) {
-  return questions[section];
+  return mocks[state.selectedMock][section];
 }
 
 function totalQuestions(section) {
@@ -625,6 +626,9 @@ function startExam() {
     nameInput.focus();
     return;
   }
+
+  const mockSelect = document.getElementById('mock-select');
+  state.selectedMock = mockSelect.value;
 
   state.candidateName = candidateName;
   document.getElementById('start-screen').classList.add('hidden');
